@@ -13,9 +13,9 @@ The Urlist is a web application that lets anyone create a named collection of UR
 
 - **List ownership**: The application supports both registered users and anonymous creators. Registered users can log in to see and manage all their lists via a personal dashboard. Anonymous creators receive a private management token/link at list creation time, scoped to that single list — losing the link means losing edit access. Authentication is optional, not required, to create or manage a list.
 - **URL enrichment**: Title and description are fetched automatically when a URL is added, using standard open-graph/meta data from the target page. Enrichment failures are handled gracefully — the URL is still saved with the raw link.
-- **Unique slugs**: Auto-generated slugs are short, readable, and collision-resistant (e.g., adjective-noun-number pattern). User-chosen slugs are validated for uniqueness and format before saving.
+- **Unique slugs**: Auto-generated slugs are short, readable, and collision-resistant (e.g., adjective-noun-number pattern). User-chosen slugs are validated for uniqueness and format before saving. *(Authoritative format rules — regex, length bounds, reserved word set — are defined in `plan.md` §Slug Generation.)*
 - **Published state is permanent by default**: Once published, a list remains publicly accessible until explicitly deleted by the creator. It cannot be "unpublished" back to draft in this iteration.
-- **No user authentication**: This feature covers anonymous/token-based list creation. A separate user accounts feature would layer on top.
+- **Authentication is optional (anonymous-first)**: This feature covers anonymous/token-based list creation as the primary flow. Registered users can also sign in via an optional account layer — authentication is never required to create or manage a list. A separate user accounts feature would layer additional account management on top.
 
 ---
 
@@ -98,7 +98,7 @@ A recipient who receives a shared link visits the public URL of a list. They can
 - **FR-009**: The system MUST allow a creator to publish a list, transitioning it from draft to published state.
 - **FR-010**: The system MUST prevent publishing a list that contains zero URL entries.
 - **FR-011**: Upon publishing, the system MUST assign the list a unique URL slug — either auto-generated or user-chosen.
-- **FR-012**: The system MUST validate that a user-chosen slug contains only URL-safe characters and is not already in use.
+- **FR-012**: The system MUST validate that a user-chosen slug contains only URL-safe characters (as defined in plan.md §Slug Generation: `/^[a-z0-9]+(?:-[a-z0-9]+)*$/`, 3–60 characters, reserved words excluded) and is not already in use.
 - **FR-013**: The system MUST provide the creator with a shareable public URL after publishing.
 - **FR-014**: The system MUST make a published list publicly viewable at its unique URL without requiring the viewer to log in.
 - **FR-015**: Each URL entry on the public view MUST be a clickable link that opens the target URL in a new tab.
@@ -117,9 +117,9 @@ A recipient who receives a shared link visits the public URL of a list. They can
 
 ### Measurable Outcomes
 
-- **SC-001**: A creator can go from landing on the home page to having a published, shareable list with at least one URL in under 3 minutes. *(Measurement: validate via a timed Playwright E2E scenario covering the P1→P2 user flow; add as a Phase 5/6 E2E test.)*
-- **SC-002**: URL enrichment (title + description fetch) completes within 5 seconds for 90% of submitted URLs under normal network conditions.
-- **SC-003**: A shared list page is fully readable by a recipient within 2 seconds of navigating to the public URL.
+- **SC-001**: A creator can go from landing on the home page to having a published, shareable list with at least one URL in under 3 minutes. *(Measurement: timed Playwright E2E scenario covering the P1→P2 user flow. **Deferred**: E2E tests are not in scope for the current implementation iteration; task T056 in tasks.md provides the E2E scaffold (`e2e/` directory, `playwright.config.ts`, and scenario README) — actual `.spec.ts` test files must be authored before the feature is considered production-ready. For this iteration, the enforceable acceptance gate is a **manual timed walkthrough** of the P1→P2 flow confirming completion in under 3 minutes; automated measurement is deferred to the follow-up task that authors the actual `.spec.ts` files.)*
+- **SC-002**: URL enrichment (title + description fetch) will not block the request for more than 5 seconds for any submitted URL. *(Implementation: `AbortController` in `lib/enrich.ts` enforces a hard 5 s server-side timeout; enrichment failures are non-blocking — the URL entry is saved regardless of outcome. The prior 90th-percentile framing was unmeasurable with the current inline implementation; the 5 s hard cap is the enforceable gate.)*
+- **SC-003**: A shared list page is fully readable by a recipient within 2 seconds of navigating to the public URL. *(Measurement: Largest Contentful Paint ≤2 s in Lighthouse lab conditions at local production build (`next build && next start`). A Lighthouse Performance score ≥90 is used as the composite proxy for this criterion and is validated in T054.)*
 - **SC-004**: 95% of published list URLs remain correctly accessible as long as the list has not been deleted by the creator. *(Operational/infrastructure scope — deferred to deployment-level monitoring and uptime tooling; outside this feature’s implementation tasks.)*
 - **SC-005**: Custom slug collisions are detected and surfaced to the creator before the list is saved in a conflicting state — zero silent collision failures.
-- **SC-006**: All URL entries within a list can be added, edited, or removed without a full page reload, delivering a responsive editing experience.
+- **SC-006**: All URL entries within a list can be added, edited, or removed without full-page navigation, delivering a responsive editing experience. *(Interpretation: "no full page reload" means no browser navigation event. The implementation uses Next.js Server Actions + `revalidatePath`, which performs a server-side re-render and partial DOM update with no navigation — this satisfies SC-006. True optimistic client-side updates without a server round-trip are out of scope for this iteration.)*

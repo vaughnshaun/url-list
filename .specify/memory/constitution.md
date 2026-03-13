@@ -1,3 +1,16 @@
+<!-- SYNC IMPACT REPORT
+Version change: 1.0.0 → 1.1.0
+Bump rationale: MINOR — new Branch & Version Control section added under Quality Gates; direct-to-main commits added to Prohibited Patterns.
+Modified principles: None renamed.
+Added sections: Quality Gates › Branch & Version Control
+Removed sections: None
+Templates requiring updates:
+  - .specify/templates/plan-template.md — ✅ no constitution-check references affected
+  - .specify/templates/spec-template.md — ✅ no scope constraints affected
+  - .specify/templates/tasks-template.md — ✅ no task categorization affected
+Follow-up TODOs: None
+-->
+
 # URL List Constitution
 
 ## Core Principles
@@ -37,6 +50,7 @@ Code lives as close as possible to where it is used. Feature-specific components
 - `any` type annotations
 - Non-Tailwind styling methods
 - Manually editing files in `components/ui/`
+- Direct commits to `main` (all changes MUST go through a feature branch and pull request)
 
 ## Quality Gates
 
@@ -45,6 +59,13 @@ Code lives as close as possible to where it is used. Feature-specific components
 - No raw SQL string interpolation introduced
 - Client Components added with documented reason for why a Server Component was insufficient
 - New dependencies documented with rationale
+
+### Branch & Version Control
+- All work MUST be done on a dedicated feature branch; direct commits to `main` are strictly prohibited.
+- Branch names MUST follow the pattern `{type}/{short-description}` (e.g., `feat/url-import`, `fix/auth-redirect`, `chore/update-deps`).
+- Every branch MUST be merged into `main` via a pull request — no force-pushes to `main`.
+- Pull requests require at least one passing CI check and one reviewer approval before merge.
+- Feature branches MUST be deleted after a successful merge.
 
 ### Schema & Migration Rules
 - Every schema change has a corresponding migration file
@@ -55,4 +76,4 @@ Code lives as close as possible to where it is used. Feature-specific components
 
 This constitution supersedes all other development practices and coding conventions. Exceptions require explicit documented justification and team approval. All code reviews must verify compliance with these principles before merge.
 
-**Version**: 1.0.0 | **Ratified**: 2026-03-12 | **Last Amended**: 2026-03-12
+**Version**: 1.1.0 | **Ratified**: 2026-03-12 | **Last Amended**: 2026-03-13
